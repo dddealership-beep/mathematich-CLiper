@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>მათემატიკური ვიქტორინის სტუდია</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+Georgian:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Noto Sans Georgian', 'Segoe UI', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-math {
+      font-family: 'Fredoka', 'Noto Sans Georgian', sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #07070c;
+      color: #f8fafc;
+      margin: 0;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    /* Prevent iOS Safari auto-zoom on mobile inputs while keeping 44px+ touch targets */
+    @media (max-width: 1023px) {
+      input[type="text"] {
+        font-size: 16px !important;
+      }
+      body {
+        overflow-y: auto;
+      }
+    }
+
+    /* Custom Scrollbar for Studio Panel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 99px;
+    }
+
+    /* Scaled Stage Wrapper & Fixed Logical Resolution Canvas */
+    #stageScaleWrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: width 0.25s ease, height 0.25s ease;
+    }
+
+    .stage-card {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      transform-origin: center center;
+      transition: box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+      overflow: hidden;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    /* Exact logical proportions scaled dynamically via JS */
+    .stage-card.ratio-9-16 {
+      width: 360px;
+      height: 640px;
+      padding: 36px 24px;
+    }
+
+    .stage-card.ratio-16-9 {
+      width: 640px;
+      height: 360px;
+      padding: 20px 38px;
+    }
+
+    /* Themes */
+    /* 1. Neon Cyber Purple (Matches Screenshot) */
+    .theme-purple {
+      background: radial-gradient(circle at top, #2e1065 0%, #14092a 55%, #09090b 100%);
+      border: 2px solid #6d28d9;
+      box-shadow: 0 0 60px rgba(139, 92, 246, 0.35);
+    }
+    .theme-purple .s-badge {
+      background: rgba(139, 92, 246, 0.22);
+      border: 1px solid #8b5cf6;
+      color: #ddd6fe;
+    }
+    .theme-purple .s-bar {
+      background: linear-gradient(90deg, #a78bfa, #ec4899);
+    }
+    .theme-purple .s-timer {
+      color: #f472b6;
+    }
+    .theme-purple .s-eq-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid rgba(167, 139, 250, 0.45);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+    .theme-purple .s-eq-text {
+      color: #ffffff;
+      text-shadow: 0 0 18px rgba(167, 139, 250, 0.75);
+    }
+    .theme-purple .s-option {
+      background: rgba(30, 27, 75, 0.85);
+      border: 2px solid #4338ca;
+      color: #ffffff;
+    }
+    .theme-purple .s-cta {
+      color: #e9d5ff;
+    }
+
+    /* 2. Emerald Matrix Green */
+    .theme-emerald {
+      background: linear-gradient(160deg, #064e3b 0%, #022c22 60%, #030712 100%);
+      border: 2px solid #10b981;
+      box-shadow: 0 0 60px rgba(16, 185, 129, 0.3);
+    }
+    .theme-emerald .s-badge {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid #34d399;
+      color: #a7f3d0;
+    }
+    .theme-emerald .s-bar {
+      background: linear-gradient(90deg, #34d399, #fde047);
+    }
+    .theme-emerald .s-timer {
+      color: #fde047;
+    }
+    .theme-emerald .s-eq-box {
+      background: rgba(0, 0, 0, 0.45);
+      border: 2px solid #34d399;
+    }
+    .theme-emerald .s-eq-text {
+      color: #ecfdf5;
+      text-shadow: 0 0 15px rgba(52, 211, 153, 0.6);
+    }
+    .theme-emerald .s-option {
+      background: rgba(6, 78, 59, 0.8);
+      border: 2px solid #059669;
+      color: #ffffff;
+    }
+    .theme-emerald .s-cta {
+      color: #a7f3d0;
+    }
+
+    /* 3. Sunset Orange & Crimson */
+    .theme-sunset {
+      background: radial-gradient(circle at bottom, #7c2d12 0%, #291008 60%, #0c0a09 100%);
+      border: 2px solid #f97316;
+      box-shadow: 0 0 60px rgba(249, 115, 22, 0.32);
+    }
+    .theme-sunset .s-badge {
+      background: rgba(249, 115, 22, 0.25);
+      border: 1px solid #fb923c;
+      color: #fed7aa;
+    }
+    .theme-sunset .s-bar {
+      background: linear-gradient(90deg, #fb923c, #ef4444);
+    }
+    .theme-sunset .s-timer {
+      color: #fdba74;
+    }
+    .theme-sunset .s-eq-box {
+      background: rgba(255, 255, 255, 0.07);
+      border: 2px solid #fb923c;
+    }
+    .theme-sunset .s-eq-text {
+      color: #fff7ed;
+    }
+    .theme-sunset .s-option {
+      background: rgba(67, 20, 7, 0.85);
+      border: 2px solid #c2410c;
+      color: #ffffff;
+    }
+    .theme-sunset .s-cta {
+      color: #ffedd5;
+    }
+
+    /* 4. Ocean Deep Blue */
+    .theme-ocean {
+      background: linear-gradient(180deg, #0c4a6e 0%, #0f172a 75%, #020617 100%);
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 60px rgba(56, 189, 248, 0.32);
+    }
+    .theme-ocean .s-badge {
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid #38bdf8;
+      color: #bae6fd;
+    }
+    .theme-ocean .s-bar {
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+    }
+    .theme-ocean .s-timer {
+      color: #7dd3fc;
+    }
+    .theme-ocean .s-eq-box {
+      background: rgba(15, 23, 42, 0.72);
+      border: 2px solid #0284c7;
+    }
+    .theme-ocean .s-eq-text {
+      color: #f0f9ff;
+    }
+    .theme-ocean .s-option {
+      background: rgba(12, 74, 110, 0.85);
+      border: 2px solid #0369a1;
+      color: #ffffff;
+    }
+    .theme-ocean .s-cta {
+      color: #e0f2fe;
+    }
+
+    /* 5. School Chalkboard */
+    .theme-chalkboard {
+      background: radial-gradient(circle at 50% 35%, #23382c 0%, #16241c 65%, #0d1611 100%);
+      border: 8px solid #78350f;
+      box-shadow: inset 0 0 35px rgba(0, 0, 0, 0.8), 0 0 50px rgba(0, 0, 0, 0.7);
+    }
+    .theme-chalkboard .s-badge {
+      background: rgba(254, 240, 138, 0.12);
+      border: 1.5px dashed rgba(254, 240, 138, 0.65);
+      color: #fef08a;
+    }
+    .theme-chalkboard .s-bar {
+      background: linear-gradient(90deg, #fde047, #4ade80);
+    }
+    .theme-chalkboard .s-timer {
+      color: #fef08a;
+    }
+    .theme-chalkboard .s-eq-box {
+      background: rgba(0, 0, 0, 0.28);
+      border: 2px dashed rgba(255, 255, 255, 0.45);
+    }
+    .theme-chalkboard .s-eq-text {
+      color: #f8fafc;
+      text-shadow: 0 2px 8px rgba(255, 255, 255, 0.25);
+    }
+    .theme-chalkboard .s-option {
+      background: rgba(255, 255, 255, 0.07);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+    }
+    .theme-chalkboard .s-cta {
+      color: #fef9c3;
+    }
+
+    /* 6. Royal Gold & Obsidian */
+    .theme-gold {
+      background: radial-gradient(circle at center, #27272a 0%, #121215 65%, #09090b 100%);
+      border: 2px solid #f59e0b;
+      box-shadow: 0 0 60px rgba(245, 158, 11, 0.28);
+    }
+    .theme-gold .s-badge {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid #fbbf24;
+      color: #fde68a;
+    }
+    .theme-gold .s-bar {
+      background: linear-gradient(90deg, #fde047, #d97706);
+    }
+    .theme-gold .s-timer {
+      color: #fbbf24;
+    }
+    .theme-gold .s-eq-box {
+      background: rgba(0, 0, 0, 0.6);
+      border: 2px solid #d97706;
+    }
+    .theme-gold .s-eq-text {
+      color: #fef3c7;
+    }
+    .theme-gold .s-option {
+      background: rgba(39, 39, 42, 0.92);
+      border: 2px solid #b45309;
+      color: #ffffff;
+    }
+    .theme-gold .s-cta {
+      color: #fde68a;
+    }
+
+    /* 7. Pink Synthwave */
+    .theme-pink {
+      background: linear-gradient(135deg, #500724 0%, #2e1065 65%, #09090b 100%);
+      border: 2px solid #f43f5e;
+      box-shadow: 0 0 60px rgba(244, 63, 94, 0.35);
+    }
+    .theme-pink .s-badge {
+      background: rgba(244, 63, 94, 0.22);
+      border: 1px solid #fb7185;
+      color: #fecdd3;
+    }
+    .theme-pink .s-bar {
+      background: linear-gradient(90deg, #fb7185, #c084fc);
+    }
+    .theme-pink .s-timer {
+      color: #fda4af;
+    }
+    .theme-pink .s-eq-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid #fb7185;
+    }
+    .theme-pink .s-eq-text {
+      color: #fff1f2;
+    }
+    .theme-pink .s-option {
+      background: rgba(80, 7, 36, 0.85);
+      border: 2px solid #be123c;
+      color: #ffffff;
+    }
+    .theme-pink .s-cta {
+      color: #ffe4e6;
+    }
+
+    /* 8. Arctic Cyan */
+    .theme-cyan {
+      background: radial-gradient(circle at top, #115e59 0%, #090d16 70%, #030712 100%);
+      border: 2px solid #2dd4bf;
+      box-shadow: 0 0 60px rgba(45, 212, 191, 0.3);
+    }
+    .theme-cyan .s-badge {
+      background: rgba(45, 212, 191, 0.2);
+      border: 1px solid #5eead4;
+      color: #ccfbf1;
+    }
+    .theme-cyan .s-bar {
+      background: linear-gradient(90deg, #2dd4bf, #38bdf8);
+    }
+    .theme-cyan .s-timer {
+      color: #5eead4;
+    }
+    .theme-cyan .s-eq-box {
+      background: rgba(0, 0, 0, 0.45);
+      border: 2px solid #14b8a6;
+    }
+    .theme-cyan .s-eq-text {
+      color: #f0fdfa;
+    }
+    .theme-cyan .s-option {
+      background: rgba(19, 78, 74, 0.85);
+      border: 2px solid #0d9488;
+      color: #ffffff;
+    }
+    .theme-cyan .s-cta {
+      color: #99f6e4;
+    }
+
+    /* 9. Clean Minimalist White */
+    .theme-white {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      border: 4px solid #4f46e5;
+      box-shadow: 0 20px 60px rgba(79, 70, 229, 0.28);
+    }
+    .theme-white .s-badge {
+      background: #e0e7ff;
+      border: 1px solid #a5b4fc;
+      color: #3730a3;
+    }
+    .theme-white .s-bar {
+      background: linear-gradient(90deg, #4f46e5, #06b6d4);
+    }
+    .theme-white .s-timer {
+      color: #4f46e5;
+    }
+    .theme-white .s-eq-box {
+      background: #ffffff;
+      border: 2px solid #c7d2fe;
+      box-shadow: 0 10px 25px rgba(79, 70, 229, 0.08);
+    }
+    .theme-white .s-eq-text {
+      color: #1e1b4b;
+    }
+    .theme-white .s-option {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      color: #0f172a;
+    }
+    .theme-white .s-cta {
+      color: #334155;
+    }
+
+    /* Stage Element Animations */
+    @keyframes popIn {
+      0% {
+        transform: scale(0.72);
+        opacity: 0;
+      }
+      75% {
+        transform: scale(1.04);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes pulseBadge {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.04);
+      }
+    }
+
+    .animate-badge {
+      animation: pulseBadge 2.2s infinite ease-in-out;
+    }
+
+    .animate-eq {
+      animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    .s-option {
+      border-radius: 16px;
+      padding: 14px 12px;
+      font-weight: 800;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .s-option.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .s-option.correct-reveal {
+      background: #10b981 !important;
+      border-color: #6ee7b7 !important;
+      color: #022c22 !important;
+      transform: scale(1.06) !important;
+      box-shadow: 0 0 28px rgba(16, 185, 129, 0.8) !important;
+    }
+
+    /* Recording Mode Fullscreen Clean State */
+    body.recording-mode {
+      background-color: #050508 !important;
+      overflow: hidden !important;
+      height: 100dvh !important;
+    }
+    body.recording-mode #mobileStickyNav,
+    body.recording-mode #studioSidebar,
+    body.recording-mode #previewHint {
+      display: none !important;
+    }
+    body.recording-mode #previewWrapper {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      min-height: 100dvh !important;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) !important;
+      z-index: 9999 !important;
+      background-color: #050508 !important;
+    }
+  </style>
+</head>
+<body class="flex flex-col lg:flex-row min-h-[100dvh] lg:h-screen lg:overflow-hidden overflow-x-hidden">
+
+  <!-- MOBILE STICKY QUICK NAVIGATION BAR (< 1024px) -->
+  <nav id="mobileStickyNav" class="lg:hidden sticky top-0 z-40 w-full bg-slate-950/95 border-b border-slate-800/90 backdrop-blur-xl px-3 py-2 flex items-center justify-between gap-2 shadow-lg">
+    <div class="grid grid-cols-2 gap-1.5 flex-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+      <button id="mobTabEditor" type="button" class="min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-violet-600 text-white shadow transition cursor-pointer flex items-center justify-center gap-1.5">
+        ⚙️ <span id="lblMobEditor">რედაქტორი</span>
+      </button>
+      <button id="mobTabPreview" type="button" class="min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs font-extrabold text-slate-300 hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5">
+        🎬 <span id="lblMobPreview">პრევიუ</span>
+      </button>
+    </div>
+    <button id="mobQuickRecordBtn" type="button" class="min-h-[42px] px-3.5 py-2 bg-pink-600 hover:bg-pink-500 active:scale-95 text-white text-xs font-extrabold rounded-xl shadow-md shadow-pink-600/25 transition cursor-pointer flex items-center gap-1.5 shrink-0">
+      🎥 <span id="lblMobRecord">ჩაწერა</span>
+    </button>
+  </nav>
+
+  <!-- LEFT STUDIO CONTROL PANEL -->
+  <aside id="studioSidebar" class="w-full lg:w-[450px] xl:w-[480px] bg-slate-900/90 border-b lg:border-b-0 lg:border-r border-slate-800 p-4 sm:p-5 flex flex-col gap-3.5 lg:overflow-y-auto lg:h-screen z-20 backdrop-blur-xl">
+    
+    <!-- Language Switcher Top Bar -->
+    <div class="flex items-center justify-between gap-2 bg-slate-950/90 border border-slate-800 p-1.5 rounded-2xl">
+      <div class="grid grid-cols-2 gap-1 flex-1">
+        <button id="langKaBtn" type="button" class="min-h-[42px] py-2 px-2.5 rounded-xl text-xs font-extrabold bg-violet-600 text-white shadow transition cursor-pointer flex items-center justify-center gap-1.5">
+          🇬🇪 ქართული
+        </button>
+        <button id="langEnBtn" type="button" class="min-h-[42px] py-2 px-2.5 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5">
+          🇬🇧 English
+        </button>
+      </div>
+      <button id="randomBtn" type="button" class="min-h-[42px] px-3.5 py-2 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs font-bold rounded-xl transition cursor-pointer flex items-center gap-1 active:scale-95 shrink-0">
+        🎲 <span id="lblRandom">რენდომი</span>
+      </button>
+    </div>
+
+    <!-- Studio Header -->
+    <div class="border-b border-slate-800 pb-2.5">
+      <h1 class="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+        <span class="w-7 h-7 rounded-xl bg-violet-600 flex items-center justify-center text-sm shadow-lg shadow-violet-600/30">🎬</span>
+        <span id="lblStudioTitle">ვიქტორინის სტუდია</span>
+      </h1>
+      <p id="lblStudioSubtitle" class="text-xs text-slate-400 mt-0.5">შექმენი ანიმირებული მათემატიკური ვიდეო წამებში</p>
+    </div>
+
+    <!-- 1. Badge / Top Title Input -->
+    <div>
+      <label id="lblBadgeInput" class="block text-xs font-bold text-slate-300 mb-1.5">🏷️ ზედა სათაური (ბეიჯი)</label>
+      <input id="inputBadge" type="text" value="მათემატიკური გამოწვევა #1" placeholder="მაგ: მათემატიკური გამოწვევა #1"
+        class="w-full min-h-[44px] bg-slate-950/80 border border-slate-700/80 focus:border-violet-500 focus:outline-none rounded-xl px-3.5 py-2 text-sm text-white font-semibold transition" />
+    </div>
+
+    <!-- 2. Math Equation / Prompt Input -->
+    <div>
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <label id="lblEquationInput" class="text-xs font-bold text-slate-300">🧮 მათემატიკური გამოცანა / განტოლება</label>
+        <button id="autoCalcBtn" type="button" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-violet-500/10 hover:bg-violet-500/20 text-[11px] text-violet-300 font-bold cursor-pointer transition shrink-0">
+          ✨ <span id="lblAutoCalc">პასუხის ავტო-შევსება</span>
+        </button>
+      </div>
+      <input id="inputEquation" type="text" value="45 + 18 - 13 + 22 - 17 = ?" placeholder="მაგ: 25 + 15 + 12 + 11 + 23 - 11 = ?"
+        class="w-full min-h-[46px] bg-slate-950/80 border border-slate-700/80 focus:border-violet-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-base font-math font-bold text-amber-300 transition" />
+    </div>
+
+    <!-- 3. 4 Options + Correct Answer Radio Selector -->
+    <div>
+      <div class="flex items-center justify-between mb-1.5">
+        <label id="lblOptionsInput" class="text-xs font-bold text-slate-300">🔢 4 სავარაუდო პასუხი</label>
+        <span id="lblSelectCorrect" class="text-[11px] text-emerald-400 font-semibold">მონიშნე 1 სწორი პასუხი ✓</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <!-- Option A -->
+        <label for="radioA" class="min-h-[46px] flex items-center bg-slate-950/80 border border-slate-700/80 rounded-xl px-3 py-2 focus-within:border-violet-500 transition cursor-pointer">
+          <input type="radio" name="correctOption" value="A" id="radioA" class="w-5 h-5 accent-emerald-500 cursor-pointer mr-2 shrink-0" />
+          <span class="text-xs font-extrabold text-slate-400 mr-1.5">A)</span>
+          <input id="optA" type="text" value="45" class="w-full bg-transparent text-sm font-math font-bold text-white focus:outline-none" />
+        </label>
+        <!-- Option B -->
+        <label for="radioB" class="min-h-[46px] flex items-center bg-slate-950/80 border border-slate-700/80 rounded-xl px-3 py-2 focus-within:border-violet-500 transition cursor-pointer">
+          <input type="radio" name="correctOption" value="B" id="radioB" checked class="w-5 h-5 accent-emerald-500 cursor-pointer mr-2 shrink-0" />
+          <span class="text-xs font-extrabold text-slate-400 mr-1.5">B)</span>
+          <input id="optB" type="text" value="55" class="w-full bg-transparent text-sm font-math font-bold text-white focus:outline-none" />
+        </label>
+        <!-- Option C -->
+        <label for="radioC" class="min-h-[46px] flex items-center bg-slate-950/80 border border-slate-700/80 rounded-xl px-3 py-2 focus-within:border-violet-500 transition cursor-pointer">
+          <input type="radio" name="correctOption" value="C" id="radioC" class="w-5 h-5 accent-emerald-500 cursor-pointer mr-2 shrink-0" />
+          <span class="text-xs font-extrabold text-slate-400 mr-1.5">C)</span>
+          <input id="optC" type="text" value="60" class="w-full bg-transparent text-sm font-math font-bold text-white focus:outline-none" />
+        </label>
+        <!-- Option D -->
+        <label for="radioD" class="min-h-[46px] flex items-center bg-slate-950/80 border border-slate-700/80 rounded-xl px-3 py-2 focus-within:border-violet-500 transition cursor-pointer">
+          <input type="radio" name="correctOption" value="D" id="radioD" class="w-5 h-5 accent-emerald-500 cursor-pointer mr-2 shrink-0" />
+          <span class="text-xs font-extrabold text-slate-400 mr-1.5">D)</span>
+          <input id="optD" type="text" value="50" class="w-full bg-transparent text-sm font-math font-bold text-white focus:outline-none" />
+        </label>
+      </div>
+    </div>
+
+    <!-- 4. Bottom CTA Text -->
+    <div>
+      <label id="lblCtaInput" class="block text-xs font-bold text-slate-300 mb-1.5">💬 ქვედა მოწოდების ტექსტი</label>
+      <input id="inputCta" type="text" value="💬 დაწერე სწორი პასუხი კომენტარებში!"
+        class="w-full min-h-[44px] bg-slate-950/80 border border-slate-700/80 focus:border-violet-500 focus:outline-none rounded-xl px-3.5 py-2 text-sm text-white transition" />
+    </div>
+
+    <!-- 5. Visual Theme Selector (9 Themes) -->
+    <div>
+      <label id="lblThemeSelect" class="block text-xs font-bold text-slate-300 mb-1.5">🎨 ვიზუალური თემა (ფერი)</label>
+      <div class="grid grid-cols-3 gap-2" id="themeSelector">
+        <button type="button" data-theme="purple" class="theme-btn min-h-[42px] px-2 py-2 rounded-xl text-xs font-bold border border-violet-500 bg-violet-950/60 text-violet-200 cursor-pointer transition">
+          🟣 <span data-tkey="themePurple">ნეონი</span>
+        </button>
+        <button type="button" data-theme="emerald" class="theme-btn min-h-[42px] px-2 py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900 text-emerald-300 cursor-pointer transition">
+          🟢 <span data-tkey="themeEmerald">მატრიცა</span>
+        </button>
+        <button type="button" data-theme="sunset" class="theme-btn min-h-[42px] px-2 py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900 text-orange-300 cursor-pointer transition">
+          🟠 <span data-tkey="themeSunset">მზის ჩასვლა</span>
+        </button>
+        <button type="button" data-theme="ocean" class="theme-btn min-h-[42px] px-2 py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900 text-sky-300 cursor-pointer transition">
+          🔵 <span data-tkey="themeOcean">ოკეანე</span>
+        </button>
+        <button type="button" data-theme="chalkboard" class="theme-btn min-h-[42px] px-2 py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900 text-lime-200 cursor-pointer transition">
+          🟩 <span data-tkey="themeChalkboard">დაფა</span>
+        </button>
+        <button type="button" data-theme="gold" class="theme-btn min-h-[42px] px-2 py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900 text-amber-300 cursor-pointer transition">
+          🟡 <span data-tkey="themeGold">ოქროსფერი</span>
+        </button>
+        <button type="button" data-theme="pink" class="theme-btn min-h-[42px] px-2 py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900 text-rose-300 cursor-pointer transition">
+          🌸 <span data-tkey="themePink">ვარდისფერი</span>
+        </button>
+        <button type="button" data-theme="cyan" class="theme-btn min-h-[42px] px-2 py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900 text-teal-300 cursor-pointer transition">
+          ❄️ <span data-tkey="themeCyan">არქტიკა</span>
+        </button>
+        <button type="button" data-theme="white" class="theme-btn min-h-[42px] px-2 py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900 text-slate-200 cursor-pointer transition">
+          ⚪ <span data-tkey="themeWhite">თეთრი</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 6. Format & Duration Settings -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <!-- Aspect Ratio -->
+      <div>
+        <label id="lblFormat" class="block text-[11px] font-bold text-slate-400 mb-1">📐 ფორმატი</label>
+        <div class="grid grid-cols-2 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button type="button" id="ratio916Btn" class="min-h-[40px] py-1.5 rounded-lg text-xs font-bold bg-violet-600 text-white cursor-pointer transition">📱 9:16</button>
+          <button type="button" id="ratio169Btn" class="min-h-[40px] py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white cursor-pointer transition">🖥️ 16:9</button>
+        </div>
+      </div>
+
+      <!-- Duration (30s default, 20s, 15s) -->
+      <div>
+        <label id="lblDuration" class="block text-[11px] font-bold text-slate-400 mb-1">⏱️ ხანგრძლივობა</label>
+        <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button type="button" id="dur30Btn" class="min-h-[40px] py-1.5 rounded-lg text-xs font-bold bg-violet-600 text-white cursor-pointer transition">30s</button>
+          <button type="button" id="dur20Btn" class="min-h-[40px] py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white cursor-pointer transition">20s</button>
+          <button type="button" id="dur15Btn" class="min-h-[40px] py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white cursor-pointer transition">15s</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reveal Answer Mode -->
+    <div>
+      <label id="lblRevealMode" class="block text-[11px] font-bold text-slate-400 mb-1">👁️ სწორი პასუხის ჩვენება</label>
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <button type="button" id="noRevealBtn" class="min-h-[42px] py-2 rounded-lg text-xs font-bold bg-violet-600 text-white cursor-pointer transition">
+          🙈 <span id="lblWithoutAns">პასუხის გარეშე</span>
+        </button>
+        <button type="button" id="withRevealBtn" class="min-h-[42px] py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white cursor-pointer transition">
+          👁️ <span id="lblWithAns">ბოლოს პასუხით</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Action Buttons -->
+    <div class="pt-1 flex flex-col gap-2.5 mt-auto">
+      <button id="generateBtn" type="button" class="w-full min-h-[48px] py-3 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 active:scale-[0.99] text-white font-extrabold text-sm rounded-xl shadow-lg shadow-violet-600/30 transition cursor-pointer flex items-center justify-center gap-2">
+        ▶️ <span id="lblGenerateBtn">ანიმაციის შექმნა / განახლება</span>
+      </button>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="recordModeBtn" type="button" class="min-h-[46px] py-2.5 px-2 bg-pink-600 hover:bg-pink-500 active:scale-[0.98] text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-pink-600/25 transition cursor-pointer flex items-center justify-center gap-1.5">
+          🎥 <span id="lblRecordBtn">ჩაწერის რეჟიმი</span>
+        </button>
+        <button id="downloadHtmlBtn" type="button" class="min-h-[46px] py-2.5 px-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 active:scale-[0.98] text-slate-200 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5">
+          💾 <span id="lblDownloadBtn">HTML ჩამოტვირთვა</span>
+        </button>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- RIGHT LIVE ANIMATION STAGE PREVIEW -->
+  <main id="previewWrapper" class="flex-1 flex flex-col items-center justify-center px-3 py-6 sm:p-8 relative min-h-[calc(100dvh-60px)] lg:min-h-screen lg:h-screen overflow-hidden">
+    
+    <!-- Subtle Helper Hint (Hidden during recording mode) -->
+    <div id="previewHint" class="mb-3 text-center text-[11px] sm:text-xs text-slate-400 flex items-center justify-center gap-2 bg-white/5 px-3.5 py-1.5 rounded-full border border-white/10 max-w-full">
+      <span id="lblPreviewHint">💡 ჩაწერის რეჟიმიდან გამოსასვლელად დააჭირე ბარათს ან <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono">ESC</kbd>-ს</span>
+    </div>
+
+    <!-- Auto-Scaled Wrapper so 360x640 / 640x360 fits every mobile/tablet/desktop screen cleanly -->
+    <div id="stageScaleWrapper">
+      <!-- Animated Video Card Stage -->
+      <div id="stageCard" class="stage-card ratio-9-16 theme-purple" title="დააჭირე მენიუს დასაბრუნებლად">
+        
+        <!-- Top Badge & Countdown Progress -->
+        <div class="w-full text-center">
+          <div id="stageBadge" class="s-badge animate-badge inline-block px-4 py-1.5 rounded-full text-sm font-extrabold tracking-wide">
+            მათემატიკური გამოწვევა #1
+          </div>
+          <div class="w-full h-2.5 bg-white/10 rounded-full overflow-hidden mt-3">
+            <div id="stageTimerBar" class="s-bar h-full w-full rounded-full" style="transition: width 0.08s linear;"></div>
+          </div>
+          <div id="stageTimerText" class="s-timer font-math text-2xl font-extrabold mt-1.5">
+            30.0
+          </div>
+        </div>
+
+        <!-- Center Equation Card -->
+        <div id="stageEqBox" class="s-eq-box animate-eq rounded-2xl px-4 py-7 w-full text-center my-auto">
+          <div id="stageEquation" class="s-eq-text font-math text-[32px] font-black tracking-wider leading-snug break-words">
+            45 + 18 - 13 + 22 - 17 = ?
+          </div>
+        </div>
+
+        <!-- 2x2 Options Grid -->
+        <div id="stageOptions" class="grid grid-cols-2 gap-3.5 w-full my-2">
+          <div class="s-option font-math text-2xl" data-key="A">A) 45</div>
+          <div class="s-option font-math text-2xl" data-key="B">B) 55</div>
+          <div class="s-option font-math text-2xl" data-key="C">C) 60</div>
+          <div class="s-option font-math text-2xl" data-key="D">D) 50</div>
+        </div>
+
+        <!-- Bottom CTA -->
+        <div id="stageCta" class="s-cta text-base font-extrabold text-center leading-snug">
+          💬 დაწერე სწორი პასუხი კომენტარებში!
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Toast Notification for Feedback -->
+    <div id="toastMsg" class="fixed bottom-5 right-5 left-5 sm:left-auto text-center bg-emerald-600 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-xl shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+      ✅ ანიმაცია განახლდა!
+    </div>
+
+  </main>
+
+  <script>
+    // Bilingual Dictionary (Georgian & English)
+    const i18n = {
+      ka: {
+        docTitle: "მათემატიკური ვიქტორინის სტუდია",
+        mobEditor: "რედაქტორი",
+        mobPreview: "პრევიუ",
+        mobRecord: "ჩაწერა",
+        randomBtn: "რენდომი",
+        studioTitle: "ვიქტორინის სტუდია",
+        studioSubtitle: "შექმენი ანიმირებული მათემატიკური ვიდეო წამებში",
+        badgeLabel: "🏷️ ზედა სათაური (ბეიჯი)",
+        badgePlaceholder: "მაგ: მათემატიკური გამოწვევა #1",
+        defaultBadgePrefix: "მათემატიკური გამოწვევა",
+        equationLabel: "🧮 მათემატიკური გამოცანა / განტოლება",
+        equationPlaceholder: "მაგ: 25 + 15 + 12 + 11 + 23 - 11 = ?",
+        autoCalcBtn: "პასუხის ავტო-შევსება",
+        optionsLabel: "🔢 4 სავარაუდო პასუხი",
+        selectCorrectHint: "მონიშნე 1 სწორი პასუხი ✓",
+        ctaLabel: "💬 ქვედა მოწოდების ტექსტი",
+        defaultCta: "💬 დაწერე სწორი პასუხი კომენტარებში!",
+        themeLabel: "🎨 ვიზუალური თემა (ფერი)",
+        themePurple: "ნეონი",
+        themeEmerald: "მატრიცა",
+        themeSunset: "მზის ჩასვლა",
+        themeOcean: "ოკეანე",
+        themeChalkboard: "დაფა",
+        themeGold: "ოქროსფერი",
+        themePink: "ვარდისფერი",
+        themeCyan: "არქტიკა",
+        themeWhite: "თეთრი",
+        formatLabel: "📐 ფორმატი",
+        durationLabel: "⏱️ ხანგრძლივობა",
+        revealLabel: "👁️ სწორი პასუხის ჩვენება",
+        withoutAns: "პასუხის გარეშე",
+        withAns: "ბოლოს პასუხით",
+        generateBtn: "ანიმაციის შექმნა / განახლება",
+        recordBtn: "ჩაწერის რეჟიმი",
+        downloadBtn: "HTML ჩამოტვირთვა",
+        previewHint: '💡 ჩაწერის რეჟიმიდან გამოსასვლელად დააჭირე ბარათს ან <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono">ESC</kbd>-ს',
+        toastUpdated: "▶️ ანიმაცია განახლდა!",
+        toastDownloaded: "💾 HTML ფაილი ჩამოიტვირთა!",
+        toastAutoCalcFail: "⚠️ ავტო-გამოთვლა ვერ მოხერხდა, ჩაწერე პასუხები ხელით",
+        toastAutoCalcOk: (val, key) => `✨ სწორი პასუხი (${val}) ჩაიწერა ${key} ვარიანტში!`
+      },
+      en: {
+        docTitle: "Math Quiz Animation Studio",
+        mobEditor: "Editor",
+        mobPreview: "Preview",
+        mobRecord: "Record",
+        randomBtn: "Random",
+        studioTitle: "Math Quiz Studio",
+        studioSubtitle: "Create animated math quiz videos in seconds",
+        badgeLabel: "🏷️ Top Header Badge",
+        badgePlaceholder: "e.g., MATH CHALLENGE #1",
+        defaultBadgePrefix: "MATH CHALLENGE",
+        equationLabel: "🧮 Math Puzzle / Equation",
+        equationPlaceholder: "e.g., 25 + 15 + 12 + 11 + 23 - 11 = ?",
+        autoCalcBtn: "Auto-Fill Answers",
+        optionsLabel: "🔢 4 Answer Choices",
+        selectCorrectHint: "Select 1 correct answer ✓",
+        ctaLabel: "💬 Bottom Call-to-Action Text",
+        defaultCta: "💬 Comment the correct answer below!",
+        themeLabel: "🎨 Visual Theme (Color)",
+        themePurple: "Neon",
+        themeEmerald: "Matrix",
+        themeSunset: "Sunset",
+        themeOcean: "Ocean",
+        themeChalkboard: "Chalkboard",
+        themeGold: "Royal Gold",
+        themePink: "Synthwave",
+        themeCyan: "Arctic",
+        themeWhite: "Clean White",
+        formatLabel: "📐 Aspect Ratio",
+        durationLabel: "⏱️ Duration",
+        revealLabel: "👁️ Answer Reveal Mode",
+        withoutAns: "Without Answer",
+        withAns: "Reveal at End",
+        generateBtn: "Create / Update Animation",
+        recordBtn: "Record Mode",
+        downloadBtn: "Download HTML",
+        previewHint: '💡 Tap the quiz card or press <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono">ESC</kbd> to exit Record Mode',
+        toastUpdated: "▶️ Animation updated!",
+        toastDownloaded: "💾 Standalone HTML downloaded!",
+        toastAutoCalcFail: "⚠️ Could not auto-evaluate, please enter choices manually",
+        toastAutoCalcOk: (val, key) => `✨ Correct answer (${val}) placed in option ${key}!`
+      }
+    };
+
+    // Studio State
+    const state = {
+      lang: "ka",
+      badge: "მათემატიკური გამოწვევა #1",
+      equation: "45 + 18 - 13 + 22 - 17 = ?",
+      options: { A: "45", B: "55", C: "60", D: "50" },
+      correct: "B",
+      cta: "💬 დაწერე სწორი პასუხი კომენტარებში!",
+      theme: "purple",
+      ratio: "9-16",
+      duration: 30, // 30 seconds default
+      revealAtEnd: false
+    };
+
+    let timerInterval = null;
+    let optionTimeouts = [];
+    let quizCounter = 1;
+
+    // DOM References
+    const inputBadge = document.getElementById("inputBadge");
+    const inputEquation = document.getElementById("inputEquation");
+    const optA = document.getElementById("optA");
+    const optB = document.getElementById("optB");
+    const optC = document.getElementById("optC");
+    const optD = document.getElementById("optD");
+    const inputCta = document.getElementById("inputCta");
+
+    const previewWrapper = document.getElementById("previewWrapper");
+    const stageScaleWrapper = document.getElementById("stageScaleWrapper");
+    const stageCard = document.getElementById("stageCard");
+    const stageBadge = document.getElementById("stageBadge");
+    const stageEquation = document.getElementById("stageEquation");
+    const stageEqBox = document.getElementById("stageEqBox");
+    const stageOptions = document.getElementById("stageOptions");
+    const stageCta = document.getElementById("stageCta");
+    const stageTimerBar = document.getElementById("stageTimerBar");
+    const stageTimerText = document.getElementById("stageTimerText");
+
+    /**
+     * Dynamically scales the logical 360x640 (9:16) or 640x360 (16:9) stage
+     * so it always fits inside any mobile, tablet, or desktop viewport cleanly
+     * without squishing fonts or overflowing horizontally.
+     */
+    function updateStageScale() {
+      const isRecording = document.body.classList.contains("recording-mode");
+      const baseW = state.ratio === "9-16" ? 360 : 640;
+      const baseH = state.ratio === "9-16" ? 640 : 360;
+
+      const wrapperRect = previewWrapper.getBoundingClientRect();
+      const hintEl = document.getElementById("previewHint");
+      const hintHeight = (!isRecording && hintEl && !hintEl.classList.contains("hidden"))
+        ? hintEl.offsetHeight + 16
+        : 0;
+
+      const padX = isRecording ? 20 : 28;
+      const padY = isRecording ? 24 : 36;
+
+      const availW = Math.max(240, (wrapperRect.width || window.innerWidth) - padX);
+      const availH = Math.max(240, (wrapperRect.height || window.innerHeight) - hintHeight - padY);
+
+      const scaleX = availW / baseW;
+      const scaleY = availH / baseH;
+      const maxCap = isRecording ? 1.55 : 1.15;
+      const scale = Math.min(scaleX, scaleY, maxCap);
+
+      stageScaleWrapper.style.width = `${Math.round(baseW * scale)}px`;
+      stageScaleWrapper.style.height = `${Math.round(baseH * scale)}px`;
+      stageCard.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
+    }
+
+    /**
+     * Switches the entire UI and default stage texts between Georgian ('ka') and English ('en')
+     */
+    function setLanguage(newLang) {
+      const prevLang = state.lang;
+      state.lang = newLang;
+      const t = i18n[newLang];
+      const prevT = i18n[prevLang];
+
+      document.documentElement.lang = newLang;
+      document.title = t.docTitle;
+
+      // Update Language Toggle Button Styles
+      const langKaBtn = document.getElementById("langKaBtn");
+      const langEnBtn = document.getElementById("langEnBtn");
+      if (newLang === "ka") {
+        langKaBtn.className = "min-h-[42px] py-2 px-2.5 rounded-xl text-xs font-extrabold bg-violet-600 text-white shadow transition cursor-pointer flex items-center justify-center gap-1.5";
+        langEnBtn.className = "min-h-[42px] py-2 px-2.5 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5";
+      } else {
+        langEnBtn.className = "min-h-[42px] py-2 px-2.5 rounded-xl text-xs font-extrabold bg-violet-600 text-white shadow transition cursor-pointer flex items-center justify-center gap-1.5";
+        langKaBtn.className = "min-h-[42px] py-2 px-2.5 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5";
+      }
+
+      // Translate Mobile Sticky Tabs
+      document.getElementById("lblMobEditor").textContent = t.mobEditor;
+      document.getElementById("lblMobPreview").textContent = t.mobPreview;
+      document.getElementById("lblMobRecord").textContent = t.mobRecord;
+
+      // Translate Studio UI Labels
+      document.getElementById("lblRandom").textContent = t.randomBtn;
+      document.getElementById("lblStudioTitle").textContent = t.studioTitle;
+      document.getElementById("lblStudioSubtitle").textContent = t.studioSubtitle;
+      document.getElementById("lblBadgeInput").textContent = t.badgeLabel;
+      inputBadge.placeholder = t.badgePlaceholder;
+      document.getElementById("lblEquationInput").textContent = t.equationLabel;
+      inputEquation.placeholder = t.equationPlaceholder;
+      document.getElementById("lblAutoCalc").textContent = t.autoCalcBtn;
+      document.getElementById("lblOptionsInput").textContent = t.optionsLabel;
+      document.getElementById("lblSelectCorrect").textContent = t.selectCorrectHint;
+      document.getElementById("lblCtaInput").textContent = t.ctaLabel;
+      document.getElementById("lblThemeSelect").textContent = t.themeLabel;
+      document.getElementById("lblFormat").textContent = t.formatLabel;
+      document.getElementById("lblDuration").textContent = t.durationLabel;
+      document.getElementById("lblRevealMode").textContent = t.revealLabel;
+      document.getElementById("lblWithoutAns").textContent = t.withoutAns;
+      document.getElementById("lblWithAns").textContent = t.withAns;
+      document.getElementById("lblGenerateBtn").textContent = t.generateBtn;
+      document.getElementById("lblRecordBtn").textContent = t.recordBtn;
+      document.getElementById("lblDownloadBtn").textContent = t.downloadBtn;
+      document.getElementById("lblPreviewHint").innerHTML = t.previewHint;
+
+      // Translate Theme Names
+      document.querySelectorAll("[data-tkey]").forEach(el => {
+        const key = el.getAttribute("data-tkey");
+        if (t[key]) el.textContent = t[key];
+      });
+
+      // Automatically translate default badge if user hasn't manually customized it
+      const currentBadge = inputBadge.value.trim();
+      const defaultBadgeRegex = new RegExp(`^${prevT.defaultBadgePrefix}(\\s*#\\d+)?$`, "i");
+      if (defaultBadgeRegex.test(currentBadge)) {
+        const numMatch = currentBadge.match(/#\d+/);
+        inputBadge.value = `${t.defaultBadgePrefix} ${numMatch ? numMatch[0] : `#${quizCounter}`}`.trim();
+      }
+
+      // Automatically translate default CTA if user hasn't manually customized it
+      if (inputCta.value.trim() === prevT.defaultCta) {
+        inputCta.value = t.defaultCta;
+      }
+
+      syncAndPlay();
+    }
+
+    /**
+     * Shows a brief non-blocking notification toast
+     */
+    function showToast(text) {
+      const toast = document.getElementById("toastMsg");
+      toast.textContent = text;
+      toast.classList.remove("opacity-0");
+      setTimeout(() => toast.classList.add("opacity-0"), 2300);
+    }
+
+    /**
+     * Reads all form values into state and restarts the stage animation
+     */
+    function syncAndPlay() {
+      const t = i18n[state.lang];
+      state.badge = inputBadge.value.trim() || `${t.defaultBadgePrefix} #1`;
+      state.equation = inputEquation.value.trim() || "25 + 15 = ?";
+      state.options.A = optA.value.trim() || "-";
+      state.options.B = optB.value.trim() || "-";
+      state.options.C = optC.value.trim() || "-";
+      state.options.D = optD.value.trim() || "-";
+      state.cta = inputCta.value.trim() || t.defaultCta;
+
+      const checkedRadio = document.querySelector('input[name="correctOption"]:checked');
+      state.correct = checkedRadio ? checkedRadio.value : "A";
+
+      renderStage();
+    }
+
+    /**
+     * Renders and starts the countdown & stagger animations on the stage
+     */
+    function renderStage() {
+      clearInterval(timerInterval);
+      optionTimeouts.forEach(t => clearTimeout(t));
+      optionTimeouts = [];
+
+      // Update Stage Classes (Ratio & Theme)
+      stageCard.className = `stage-card ratio-${state.ratio} theme-${state.theme}`;
+      updateStageScale();
+
+      // Update Text Contents
+      stageBadge.textContent = state.badge;
+      stageEquation.textContent = state.equation;
+      stageCta.textContent = state.cta;
+
+      // Dynamically adjust font size for longer equations
+      if (state.equation.length > 26) {
+        stageEquation.style.fontSize = state.ratio === "9-16" ? "23px" : "28px";
+      } else if (state.equation.length > 20) {
+        stageEquation.style.fontSize = state.ratio === "9-16" ? "27px" : "32px";
+      } else {
+        stageEquation.style.fontSize = state.ratio === "9-16" ? "32px" : "36px";
+      }
+
+      // Replay Equation Pop-In Animation
+      stageEqBox.classList.remove("animate-eq");
+      void stageEqBox.offsetWidth; // trigger reflow
+      stageEqBox.classList.add("animate-eq");
+
+      // Render Options and Stagger Reveal
+      const keys = ["A", "B", "C", "D"];
+      stageOptions.innerHTML = "";
+      keys.forEach((key, idx) => {
+        const div = document.createElement("div");
+        div.className = "s-option font-math text-2xl";
+        div.dataset.key = key;
+        div.textContent = `${key}) ${state.options[key]}`;
+        stageOptions.appendChild(div);
+
+        const tId = setTimeout(() => {
+          div.classList.add("show");
+        }, 350 + idx * 240);
+        optionTimeouts.push(tId);
+      });
+
+      // Reset & Start Countdown Timer
+      stageTimerBar.style.width = "100%";
+      stageTimerText.textContent = state.duration.toFixed(1);
+
+      const startTime = Date.now();
+      const totalMs = state.duration * 1000;
+
+      timerInterval = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const remainingMs = Math.max(0, totalMs - elapsed);
+        const remainingSec = remainingMs / 1000;
+
+        stageTimerText.textContent = remainingSec.toFixed(1);
+        stageTimerBar.style.width = `${(remainingMs / totalMs) * 100}%`;
+
+        if (remainingMs <= 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          if (state.revealAtEnd) {
+            const optionEls = stageOptions.querySelectorAll(".s-option");
+            optionEls.forEach(el => {
+              if (el.dataset.key === state.correct) {
+                el.classList.add("correct-reveal");
+              }
+            });
+          }
+        }
+      }, 50);
+    }
+
+    /**
+     * Safely evaluates simple arithmetic expressions (+, -, *, /, parentheses)
+     */
+    function safeEvaluateMath(expr) {
+      try {
+        let clean = expr
+          .replace(/=\s*\??\s*$/, "")
+          .replace(/×/g, "*")
+          .replace(/÷/g, "/")
+          .replace(/−/g, "-")
+          .trim();
+
+        if (!/^[0-9+\-*/().\s]+$/.test(clean)) return null;
+        const result = Function(`"use strict"; return (${clean})`)();
+        return Number.isFinite(result) ? Math.round(result * 100) / 100 : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    /**
+     * Auto-calculates the equation in the input box and fills 4 smart choices
+     */
+    function autoFillFromEquation() {
+      const t = i18n[state.lang];
+      const val = safeEvaluateMath(inputEquation.value);
+      if (val === null) {
+        showToast(t.toastAutoCalcFail);
+        return;
+      }
+
+      const offsets = [-10, -5, 5, 10, 15, -15];
+      const shuffledOffsets = offsets.sort(() => Math.random() - 0.5).slice(0, 3);
+      const choices = [val, val + shuffledOffsets[0], val + shuffledOffsets[1], val + shuffledOffsets[2]];
+      choices.sort(() => Math.random() - 0.5);
+
+      const keys = ["A", "B", "C", "D"];
+      const inputs = [optA, optB, optC, optD];
+      let correctKey = "A";
+
+      choices.forEach((num, idx) => {
+        inputs[idx].value = num;
+        if (num === val) {
+          correctKey = keys[idx];
+        }
+      });
+
+      document.getElementById(`radio${correctKey}`).checked = true;
+      syncAndPlay();
+      showToast(t.toastAutoCalcOk(val, correctKey));
+    }
+
+    /**
+     * Generates a random multi-step math puzzle in the active language
+     */
+    function generateRandomQuiz() {
+      const t = i18n[state.lang];
+      quizCounter++;
+      const count = 5;
+      let nums = [];
+      let ops = [];
+      let currentTotal = Math.floor(Math.random() * 40) + 20;
+      nums.push(currentTotal);
+
+      for (let i = 1; i < count; i++) {
+        const n = Math.floor(Math.random() * 25) + 10;
+        const usePlus = currentTotal - n < 10 ? true : Math.random() > 0.4;
+        if (usePlus) {
+          ops.push("+");
+          currentTotal += n;
+        } else {
+          ops.push("-");
+          currentTotal -= n;
+        }
+        nums.push(n);
+      }
+
+      let eqStr = `${nums[0]}`;
+      for (let i = 0; i < ops.length; i++) {
+        eqStr += ` ${ops[i]} ${nums[i + 1]}`;
+      }
+      eqStr += " = ?";
+
+      const themes = ["purple", "emerald", "sunset", "ocean", "chalkboard", "gold", "pink", "cyan", "white"];
+      const randomTheme = themes[Math.floor(Math.random() * themes.length)];
+      setTheme(randomTheme, false);
+
+      inputBadge.value = `${t.defaultBadgePrefix} #${quizCounter}`;
+      inputEquation.value = eqStr;
+      autoFillFromEquation();
+    }
+
+    /**
+     * Theme selection helper
+     */
+    function setTheme(themeName, shouldRender = true) {
+      state.theme = themeName;
+      document.querySelectorAll(".theme-btn").forEach(btn => {
+        const isSelected = btn.dataset.theme === themeName;
+        btn.classList.toggle("border-violet-500", isSelected);
+        btn.classList.toggle("bg-violet-950/60", isSelected);
+        btn.classList.toggle("border-slate-700", !isSelected);
+        btn.classList.toggle("bg-slate-900", !isSelected);
+      });
+      if (shouldRender) syncAndPlay();
+    }
+
+    /**
+     * Mobile Sticky Tabs Navigation & Smooth Scroll
+     */
+    const mobTabEditor = document.getElementById("mobTabEditor");
+    const mobTabPreview = document.getElementById("mobTabPreview");
+
+    function setMobileTabActive(tab) {
+      if (tab === "editor") {
+        mobTabEditor.className = "min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-violet-600 text-white shadow transition cursor-pointer flex items-center justify-center gap-1.5";
+        mobTabPreview.className = "min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs font-extrabold text-slate-300 hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5";
+      } else {
+        mobTabPreview.className = "min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-violet-600 text-white shadow transition cursor-pointer flex items-center justify-center gap-1.5";
+        mobTabEditor.className = "min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs font-extrabold text-slate-300 hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5";
+      }
+    }
+
+    mobTabEditor.addEventListener("click", () => {
+      setMobileTabActive("editor");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    mobTabPreview.addEventListener("click", () => {
+      setMobileTabActive("preview");
+      previewWrapper.scrollIntoView({ behavior: "smooth", block: "start" });
+      syncAndPlay();
+    });
+
+    // Update mobile active tab automatically on scroll
+    window.addEventListener("scroll", () => {
+      if (window.innerWidth >= 1024 || document.body.classList.contains("recording-mode")) return;
+      const previewTop = previewWrapper.getBoundingClientRect().top;
+      if (previewTop <= window.innerHeight * 0.45) {
+        setMobileTabActive("preview");
+      } else {
+        setMobileTabActive("editor");
+      }
+    }, { passive: true });
+
+    // Event Listeners: Language Buttons
+    document.getElementById("langKaBtn").addEventListener("click", () => setLanguage("ka"));
+    document.getElementById("langEnBtn").addEventListener("click", () => setLanguage("en"));
+
+    // Event Listeners: Theme Buttons
+    document.querySelectorAll(".theme-btn").forEach(btn => {
+      btn.addEventListener("click", () => setTheme(btn.dataset.theme, true));
+    });
+
+    // Event Listeners: Ratio Buttons
+    const ratio916Btn = document.getElementById("ratio916Btn");
+    const ratio169Btn = document.getElementById("ratio169Btn");
+    ratio916Btn.addEventListener("click", () => {
+      state.ratio = "9-16";
+      ratio916Btn.className = "min-h-[40px] py-1.5 rounded-lg text-xs font-bold bg-violet-600 text-white cursor-pointer transition";
+      ratio169Btn.className = "min-h-[40px] py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white cursor-pointer transition";
+      syncAndPlay();
+    });
+    ratio169Btn.addEventListener("click", () => {
+      state.ratio = "16-9";
+      ratio169Btn.className = "min-h-[40px] py-1.5 rounded-lg text-xs font-bold bg-violet-600 text-white cursor-pointer transition";
+      ratio916Btn.className = "min-h-[40px] py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white cursor-pointer transition";
+      syncAndPlay();
+    });
+
+    // Event Listeners: Duration Buttons (30s, 20s, 15s)
+    const durButtons = {
+      30: document.getElementById("dur30Btn"),
+      20: document.getElementById("dur20Btn"),
+      15: document.getElementById("dur15Btn")
+    };
+    Object.entries(durButtons).forEach(([sec, btn]) => {
+      btn.addEventListener("click", () => {
+        state.duration = Number(sec);
+        Object.entries(durButtons).forEach(([s, b]) => {
+          b.className = Number(s) === state.duration
+            ? "min-h-[40px] py-1.5 rounded-lg text-xs font-bold bg-violet-600 text-white cursor-pointer transition"
+            : "min-h-[40px] py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white cursor-pointer transition";
+        });
+        syncAndPlay();
+      });
+    });
+
+    // Event Listeners: Reveal Mode Buttons
+    const noRevealBtn = document.getElementById("noRevealBtn");
+    const withRevealBtn = document.getElementById("withRevealBtn");
+    noRevealBtn.addEventListener("click", () => {
+      state.revealAtEnd = false;
+      noRevealBtn.className = "min-h-[42px] py-2 rounded-lg text-xs font-bold bg-violet-600 text-white cursor-pointer transition";
+      withRevealBtn.className = "min-h-[42px] py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white cursor-pointer transition";
+      syncAndPlay();
+    });
+    withRevealBtn.addEventListener("click", () => {
+      state.revealAtEnd = true;
+      withRevealBtn.className = "min-h-[42px] py-2 rounded-lg text-xs font-bold bg-violet-600 text-white cursor-pointer transition";
+      noRevealBtn.className = "min-h-[42px] py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white cursor-pointer transition";
+      syncAndPlay();
+    });
+
+    // Generate & Random Buttons
+    document.getElementById("generateBtn").addEventListener("click", () => {
+      syncAndPlay();
+      showToast(i18n[state.lang].toastUpdated);
+      // On mobile/tablet, smoothly scroll down to preview stage so user immediately sees the result
+      if (window.innerWidth < 1024) {
+        setMobileTabActive("preview");
+        previewWrapper.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+    document.getElementById("randomBtn").addEventListener("click", generateRandomQuiz);
+    document.getElementById("autoCalcBtn").addEventListener("click", autoFillFromEquation);
+
+    // Clean Recording Mode (Enter & Exit)
+    function enterRecordingMode() {
+      document.body.classList.add("recording-mode");
+      syncAndPlay();
+      requestAnimationFrame(updateStageScale);
+    }
+
+    function exitRecordingMode() {
+      if (document.body.classList.contains("recording-mode")) {
+        document.body.classList.remove("recording-mode");
+        requestAnimationFrame(updateStageScale);
+      }
+    }
+
+    document.getElementById("recordModeBtn").addEventListener("click", enterRecordingMode);
+    document.getElementById("mobQuickRecordBtn").addEventListener("click", enterRecordingMode);
+    stageCard.addEventListener("click", exitRecordingMode);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") exitRecordingMode();
+    });
+
+    // Export / Download Standalone HTML of current quiz in selected language
+    document.getElementById("downloadHtmlBtn").addEventListener("click", () => {
+      syncAndPlay();
+      const themeConfigs = {
+        purple: {
+          stage: "background: radial-gradient(circle at top, #2e1065, #09090b); border: 2px solid #6d28d9; box-shadow: 0 0 50px rgba(139,92,246,0.35); color: #fff;",
+          badge: "background: rgba(139,92,246,0.22); border: 1px solid #8b5cf6; color: #ddd6fe;",
+          bar: "background: linear-gradient(90deg, #a78bfa, #ec4899);",
+          timer: "color: #f472b6;",
+          eqBox: "background: rgba(255,255,255,0.06); border: 2px solid rgba(167,139,250,0.45);",
+          opt: "background: rgba(30,27,75,0.85); border: 2px solid #4338ca; color: #fff;",
+          cta: "color: #e9d5ff;"
+        },
+        emerald: {
+          stage: "background: linear-gradient(160deg, #064e3b, #022c22, #000); border: 2px solid #10b981; box-shadow: 0 0 50px rgba(16,185,129,0.3); color: #fff;",
+          badge: "background: rgba(16,185,129,0.2); border: 1px solid #34d399; color: #a7f3d0;",
+          bar: "background: linear-gradient(90deg, #34d399, #fde047);",
+          timer: "color: #fde047;",
+          eqBox: "background: rgba(0,0,0,0.45); border: 2px solid #34d399;",
+          opt: "background: rgba(6,78,59,0.8); border: 2px solid #059669; color: #fff;",
+          cta: "color: #a7f3d0;"
+        },
+        sunset: {
+          stage: "background: radial-gradient(circle at bottom, #7c2d12, #1c1917); border: 2px solid #f97316; box-shadow: 0 0 50px rgba(249,115,22,0.3); color: #fff;",
+          badge: "background: rgba(249,115,22,0.25); border: 1px solid #fb923c; color: #fed7aa;",
+          bar: "background: linear-gradient(90deg, #fb923c, #ef4444);",
+          timer: "color: #fdba74;",
+          eqBox: "background: rgba(255,255,255,0.07); border: 2px solid #fb923c;",
+          opt: "background: rgba(67,20,7,0.85); border: 2px solid #c2410c; color: #fff;",
+          cta: "color: #ffedd5;"
+        },
+        ocean: {
+          stage: "background: linear-gradient(180deg, #0c4a6e, #0f172a); border: 2px solid #38bdf8; box-shadow: 0 0 50px rgba(56,189,248,0.3); color: #fff;",
+          badge: "background: rgba(56,189,248,0.2); border: 1px solid #38bdf8; color: #bae6fd;",
+          bar: "background: linear-gradient(90deg, #38bdf8, #818cf8);",
+          timer: "color: #7dd3fc;",
+          eqBox: "background: rgba(15,23,42,0.72); border: 2px solid #0284c7;",
+          opt: "background: rgba(12,74,110,0.85); border: 2px solid #0369a1; color: #fff;",
+          cta: "color: #e0f2fe;"
+        },
+        chalkboard: {
+          stage: "background: #1e2d24; border: 8px solid #78350f; box-shadow: inset 0 0 35px rgba(0,0,0,0.8); color: #fff;",
+          badge: "background: rgba(254,240,138,0.12); border: 1.5px dashed rgba(254,240,138,0.65); color: #fef08a;",
+          bar: "background: linear-gradient(90deg, #fde047, #4ade80);",
+          timer: "color: #fef08a;",
+          eqBox: "background: rgba(0,0,0,0.28); border: 2px dashed rgba(255,255,255,0.45);",
+          opt: "background: rgba(255,255,255,0.07); border: 2px solid rgba(255,255,255,0.35); color: #fff;",
+          cta: "color: #fef9c3;"
+        },
+        gold: {
+          stage: "background: radial-gradient(circle at center, #27272a, #09090b); border: 2px solid #f59e0b; box-shadow: 0 0 50px rgba(245,158,11,0.3); color: #fff;",
+          badge: "background: rgba(245,158,11,0.16); border: 1px solid #fbbf24; color: #fde68a;",
+          bar: "background: linear-gradient(90deg, #fde047, #d97706);",
+          timer: "color: #fbbf24;",
+          eqBox: "background: rgba(0,0,0,0.6); border: 2px solid #d97706;",
+          opt: "background: rgba(39,39,42,0.92); border: 2px solid #b45309; color: #fff;",
+          cta: "color: #fde68a;"
+        },
+        pink: {
+          stage: "background: linear-gradient(135deg, #500724, #2e1065); border: 2px solid #f43f5e; box-shadow: 0 0 50px rgba(244,63,94,0.35); color: #fff;",
+          badge: "background: rgba(244,63,94,0.22); border: 1px solid #fb7185; color: #fecdd3;",
+          bar: "background: linear-gradient(90deg, #fb7185, #c084fc);",
+          timer: "color: #fda4af;",
+          eqBox: "background: rgba(255,255,255,0.08); border: 2px solid #fb7185;",
+          opt: "background: rgba(80,7,36,0.85); border: 2px solid #be123c; color: #fff;",
+          cta: "color: #ffe4e6;"
+        },
+        cyan: {
+          stage: "background: radial-gradient(circle at top, #115e59, #090d16); border: 2px solid #2dd4bf; box-shadow: 0 0 50px rgba(45,212,191,0.3); color: #fff;",
+          badge: "background: rgba(45,212,191,0.2); border: 1px solid #5eead4; color: #ccfbf1;",
+          bar: "background: linear-gradient(90deg, #2dd4bf, #38bdf8);",
+          timer: "color: #5eead4;",
+          eqBox: "background: rgba(0,0,0,0.45); border: 2px solid #14b8a6;",
+          opt: "background: rgba(19,78,74,0.85); border: 2px solid #0d9488; color: #fff;",
+          cta: "color: #99f6e4;"
+        },
+        white: {
+          stage: "background: linear-gradient(180deg, #ffffff, #f1f5f9); border: 4px solid #4f46e5; box-shadow: 0 20px 60px rgba(79,70,229,0.28); color: #0f172a;",
+          badge: "background: #e0e7ff; border: 1px solid #a5b4fc; color: #3730a3;",
+          bar: "background: linear-gradient(90deg, #4f46e5, #06b6d4);",
+          timer: "color: #4f46e5;",
+          eqBox: "background: #ffffff; border: 2px solid #c7d2fe;",
+          opt: "background: #ffffff; border: 2px solid #cbd5e1; color: #0f172a;",
+          cta: "color: #334155;"
+        }
+      };
+
+      const tc = themeConfigs[state.theme] || themeConfigs.purple;
+      const isVert = state.ratio === "9-16";
+      const baseW = isVert ? 360 : 640;
+      const baseH = isVert ? 640 : 360;
+      const standaloneCode = `<!DOCTYPE html>
+<html lang="${state.lang}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>${state.badge}</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: #07070c; display: flex; align-items: center; justify-content: center; width: 100vw; height: 100dvh; overflow: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .stage { position: fixed; top: 50%; left: 50%; width: ${baseW}px; height: ${baseH}px; ${tc.stage} border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: ${isVert ? "36px 22px" : "20px 38px"}; transform-origin: center center; cursor: pointer; }
+  .badge { ${tc.badge} padding: 6px 16px; border-radius: 99px; font-size: 14px; font-weight: 700; display: inline-block; }
+  .timer-wrap { width: 100%; height: 10px; background: rgba(148,163,184,0.2); border-radius: 10px; overflow: hidden; margin-top: 10px; }
+  .timer-bar { height: 100%; width: 100%; ${tc.bar} transition: width 0.08s linear; }
+  .timer-text { font-size: 20px; font-weight: 800; ${tc.timer} margin-top: 6px; }
+  .eq-box { ${tc.eqBox} border-radius: 20px; padding: 24px 18px; width: 100%; text-align: center; }
+  .eq { font-size: 30px; font-weight: 900; letter-spacing: 1.5px; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
+  .opt { ${tc.opt} border-radius: 16px; padding: 15px; font-size: 22px; font-weight: 800; text-align: center; opacity: 0; transform: translateY(16px); transition: 0.4s ease; }
+  .opt.show { opacity: 1; transform: translateY(0); }
+  .opt.correct { background: #10b981 !important; border-color: #6ee7b7 !important; color: #022c22 !important; transform: scale(1.05); }
+  .cta { font-size: 15px; font-weight: 700; text-align: center; ${tc.cta} }
+</style>
+</head>
+<body>
+<div class="stage" id="stage" onclick="run()">
+  <div style="width:100%;text-align:center;">
+    <div class="badge">${state.badge}</div>
+    <div class="timer-wrap"><div class="timer-bar" id="bar"></div></div>
+    <div class="timer-text" id="txt">${state.duration}.0</div>
+  </div>
+  <div class="eq-box"><div class="eq">${state.equation}</div></div>
+  <div class="options">
+    <div class="opt" data-k="A">A) ${state.options.A}</div>
+    <div class="opt" data-k="B">B) ${state.options.B}</div>
+    <div class="opt" data-k="C">C) ${state.options.C}</div>
+    <div class="opt" data-k="D">D) ${state.options.D}</div>
+  </div>
+  <div class="cta">${state.cta}</div>
+</div>
+<script>
+  let iv;
+  function fit() {
+    const s = Math.min((window.innerWidth - 20) / ${baseW}, (window.innerHeight - 24) / ${baseH}, 1.5);
+    document.getElementById('stage').style.transform = 'translate(-50%, -50%) scale(' + s.toFixed(4) + ')';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+  function run() {
+    clearInterval(iv);
+    const dur = ${state.duration}, rev = ${state.revealAtEnd}, ans = "${state.correct}";
+    const opts = document.querySelectorAll('.opt');
+    opts.forEach((o, i) => { o.classList.remove('show', 'correct'); setTimeout(() => o.classList.add('show'), 350 + i * 240); });
+    const start = Date.now();
+    iv = setInterval(() => {
+      const rem = Math.max(0, dur - (Date.now() - start) / 1000);
+      document.getElementById('txt').textContent = rem.toFixed(1);
+      document.getElementById('bar').style.width = ((rem / dur) * 100) + '%';
+      if (rem <= 0) { clearInterval(iv); if (rev) opts.forEach(o => { if (o.dataset.k === ans) o.classList.add('correct'); }); }
+    }, 50);
+  }
+  run();
+<\/script>
+</body>
+</html>`;
+
+      const blob = new Blob([standaloneCode], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `math_quiz_${state.lang}_${Date.now()}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(i18n[state.lang].toastDownloaded);
+    });
+
+    // Observe container and viewport resizes for fluid stage scaling
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(() => updateStageScale());
+      ro.observe(previewWrapper);
+    }
+    window.addEventListener("resize", updateStageScale);
+    window.addEventListener("orientationchange", () => setTimeout(updateStageScale, 120));
+
+    // Initialize on load
+    window.addEventListener("DOMContentLoaded", () => {
+      syncAndPlay();
+      updateStageScale();
+    });
+  </script>
+</body>
+</html>
